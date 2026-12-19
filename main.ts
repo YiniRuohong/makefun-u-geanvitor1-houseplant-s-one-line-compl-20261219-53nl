@@ -12,6 +12,9 @@ export function validateSentence(text: string): string[] {
   if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) {
     problems.push(`length ${text.length} is outside ${MIN_LENGTH}-${MAX_LENGTH}`);
   }
+  if (text !== text.trimEnd()) {
+    problems.push("trailing whitespace");
+  }
   return problems;
 }
 
@@ -30,7 +33,7 @@ async function main(): Promise<void> {
   console.log(`wrote ${outputPath} (${SENTENCE.length} chars)`);
 }
 
-const invokedPath = process.argv[1];
-if (invokedPath && import.meta.url === pathToFileURL(resolve(invokedPath)).href) {
+const invoked = process.argv[1];
+if (invoked && import.meta.url === pathToFileURL(resolve(invoked)).href) {
   await main();
 }
