@@ -1,3 +1,7 @@
+// Validates the single-line houseplant complaint and prints its report.
+// Writes the sentence plus a trailing newline to the path in MAKEFUN_OUTPUT.
+// Falls back to /output/entry.txt when that variable is not set.
+
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -20,10 +24,7 @@ async function main(): Promise<void> {
   console.log(`${tag("wrote")} ${formatPath(outputPath)} (${formatCount(text.length)})`);
 }
 
-const invoked = process.argv[1];
-if (invoked && import.meta.url === pathToFileURL(resolve(invoked)).href) {
-  await main().catch((error: unknown) => {
-    console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
-  });
-}
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
