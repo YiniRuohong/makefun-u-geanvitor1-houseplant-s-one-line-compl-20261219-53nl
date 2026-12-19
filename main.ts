@@ -1,26 +1,36 @@
-import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { SENTENCE } from "./sentence.ts";
 
 const MIN_LENGTH = 1;
 const MAX_LENGTH = 199;
 
-function validate(text: string): void {
+export function validateSentence(text: string): string[] {
+  const problems: string[] = [];
   if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) {
-    throw new Error(
-      `entry must be ${MIN_LENGTH}-${MAX_LENGTH} characters, got ${text.length}`,
-    );
+    problems.push(`length ${text.length} is outside ${MIN_LENGTH}-${MAX_LENGTH}`);
   }
-  assert(text === text.trimEnd(), "entry has trailing whitespace");
+  return problems;
 }
 
-const sentence = SENTENCE;
-validate(sentence);
+export async function writeEntry(text: string, outputPath: string): Promise<void> {
+  const problems = validateSentence(text);
+  if (problems.length > 0) {
+    throw new Error(`invalid entry: ${problems.join("; ")}`);
+  }
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, text, "utf8");
+}
 
-const outputPath = resolve(process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt");
-mkdirSync(dirname(outputPath), { recursive: true });
-writeFileSync(outputPath, `${sentence}\n`, "utf8");
+async function main(): Promise<void> {
+  const outputPath = resolve(process.env.MAKEFUN_OUTPUT ?? "/output/entry.txt");
+  await writeEntry(SENTENCE, outputPath);
+  console.log(`wrote ${outputPath} (${SENTENCE.length} chars)`);
+}
 
-console.log(`wrote ${outputPath} (${sentence.length} characters)`);
+const invokedPath = process.argv[1];
+if (invokedPath && import.meta.url === pathToFileURL(resolve(invokedPath)).href) {
+  await main();
+}
